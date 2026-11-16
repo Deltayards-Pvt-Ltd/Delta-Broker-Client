@@ -679,7 +679,6 @@ export default function RegisterForm({
               }
               placeholder={isCompany ? "ABCCD1234F" : "ABCPD1234F"}
               maxLength={10}
-              required
             />
             {form.panNumber.length > 0 && !panOk ? (
               <p className={styles.fieldError}>
@@ -689,10 +688,9 @@ export default function RegisterForm({
               </p>
             ) : null}
             <p className={styles.panDisclosure}>
-              We collect your {isCompany ? "company " : ""}PAN to verify your
-              channel-partner identity for admin approval. It is visible only to
-              Delta Yards superadmins, stored securely, and never shown publicly
-              or used for marketing.
+              Your {isCompany ? "company " : ""}PAN is used only to verify your
+              partner profile. It is stored securely and never disclosed
+              publicly.
             </p>
             <label className={styles.panConsent}>
               <input

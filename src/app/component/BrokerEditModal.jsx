@@ -12,10 +12,14 @@ const EMPTY = {
   email: "",
   phone: "",
   maharera: "",
+  panNumber: "",
   partnerType: "individual",
   firmName: "",
   categoryIds: [],
 };
+
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const COMPANY_PAN_4TH = "CFHATBLJG";
 
 function categoryIdsFromBroker(broker) {
   return (broker?.categories || [])
@@ -25,6 +29,16 @@ function categoryIdsFromBroker(broker) {
 
 function compactDcpId(value) {
   return String(value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+}
+
+function isValidPan(raw, partnerType) {
+  const value = String(raw || "")
+    .replace(/\s+/g, "")
+    .toUpperCase();
+  if (!PAN_RE.test(value)) return false;
+  const fourth = value[3];
+  if (partnerType === "company") return COMPANY_PAN_4TH.includes(fourth);
+  return fourth === "P";
 }
 
 export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
@@ -42,6 +56,7 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
       email: broker.email || "",
       phone: broker.phone || "",
       maharera: broker.maharera || "",
+      panNumber: broker.panNumber || "",
       partnerType: broker.partnerType === "company" ? "company" : "individual",
       firmName: broker.firmName || "",
       categoryIds: categoryIdsFromBroker(broker),
@@ -101,9 +116,19 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
       return;
     }
 
+    const panTrimmed = form.panNumber.replace(/\s+/g, "").toUpperCase();
+    if (panTrimmed && !isValidPan(panTrimmed, form.partnerType)) {
+      setError(
+        isCompany
+          ? "Enter a valid company PAN (4th letter C, F, etc.)."
+          : "Enter a valid individual PAN (4th letter P)."
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      const data = await updateBroker(broker._id, {
+      const payload = {
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
@@ -111,7 +136,10 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
         partnerType: form.partnerType,
         firmName: isCompany ? form.firmName.trim() : "",
         categories: form.categoryIds,
-      });
+      };
+      if (panTrimmed) payload.panNumber = panTrimmed;
+
+      const data = await updateBroker(broker._id, payload);
       onSaved?.(data.broker);
       onClose?.();
     } catch (err) {
@@ -218,14 +246,32 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
             </label>
           </div>
 
-          <label className={styles.field}>
-            <span>RERA / MahaRERA</span>
-            <input
-              value={form.maharera}
-              onChange={(e) => setField("maharera", e.target.value)}
-              disabled={saving}
-            />
-          </label>
+          <div className={styles.grid2}>
+            <label className={styles.field}>
+              <span>{isCompany ? "Company PAN" : "PAN"}</span>
+              <input
+                value={form.panNumber}
+                onChange={(e) =>
+                  setField(
+                    "panNumber",
+                    e.target.value.replace(/\s+/g, "").toUpperCase().slice(0, 10)
+                  )
+                }
+                disabled={saving}
+                placeholder={isCompany ? "ABCCD1234F" : "ABCPD1234F"}
+                maxLength={10}
+                autoComplete="off"
+              />
+            </label>
+            <label className={styles.field}>
+              <span>RERA / MahaRERA</span>
+              <input
+                value={form.maharera}
+                onChange={(e) => setField("maharera", e.target.value)}
+                disabled={saving}
+              />
+            </label>
+          </div>
 
           <fieldset className={styles.categories}>
             <legend>

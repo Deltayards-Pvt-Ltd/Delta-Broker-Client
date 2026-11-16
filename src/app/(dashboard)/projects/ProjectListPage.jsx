@@ -11,10 +11,11 @@ import {
   fetchProjectMeta,
 } from "@/lib/projectApi";
 import Pagination from "@/app/component/Pagination";
+import { projectCoverDisplay } from "@/lib/mediaDisplay";
 import styles from "./projects.module.css";
 
 function coverSrc(p) {
-  return p.coverImage || p.bannerImage || p.logo || "";
+  return projectCoverDisplay(p);
 }
 
 function startingPrice(p) {

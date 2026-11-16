@@ -11,11 +11,13 @@ import {
   downloadLayoutImage,
   downloadWalkthroughVideo,
 } from "@/lib/downloadAsset";
+import {
+  galleryDisplayUrl,
+  layoutDisplayUrl,
+  layoutOriginalUrl,
+  projectBannerDisplay,
+} from "@/lib/mediaDisplay";
 import styles from "../projects.module.css";
-
-function layoutImage(layout) {
-  return layout?.image || layout?.images?.[0] || "";
-}
 
 function configsLabel(project) {
   const plans = (project.plans || []).filter(Boolean);
@@ -141,10 +143,10 @@ export default function ProjectDetailPage() {
 
   const layouts = project?.layouts || [];
   const activeLayout = layouts[layoutIndex] || null;
-  const activeLayoutSrc = layoutImage(activeLayout);
+  const activeLayoutSrc = layoutDisplayUrl(activeLayout);
+  const activeLayoutOriginal = layoutOriginalUrl(activeLayout);
   const reraScanners = (project?.reraScannerImage || []).filter((r) => r?.image);
-  const banner =
-    typeof project?.bannerImage === "string" ? project.bannerImage.trim() : "";
+  const banner = projectBannerDisplay(project);
   const brochures = (project?.browcherPdf || []).filter((b) => b?.file);
 
   const allFeatures = project?.features || [];
@@ -366,7 +368,10 @@ export default function ProjectDetailPage() {
             {visibleGallery.map((g) => (
               <figure key={g._id || g.image} className={styles.galleryItem}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={g.image} alt={g.title || project.name} />
+                <img
+                  src={galleryDisplayUrl(g)}
+                  alt={g.title || project.name}
+                />
                 {g.title ? <figcaption>{g.title}</figcaption> : null}
               </figure>
             ))}
@@ -395,6 +400,7 @@ export default function ProjectDetailPage() {
               disabled={!activeLayoutSrc || busy === "layout"}
               onClick={() =>
                 runDownload("layout", () =>
+                  // downloads always use original URLs inside downloadAsset
                   downloadLayoutImage(project.name, activeLayout)
                 )
               }
@@ -436,11 +442,11 @@ export default function ProjectDetailPage() {
               </div>
             ) : null}
           </div>
-          {activeLayoutSrc ? (
+          {activeLayoutSrc || activeLayoutOriginal ? (
             <div className={styles.layoutStage}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={activeLayoutSrc}
+                src={activeLayoutSrc || activeLayoutOriginal}
                 alt={activeLayout?.title || "Layout"}
               />
             </div>

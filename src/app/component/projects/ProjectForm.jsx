@@ -14,8 +14,10 @@ import {
 } from "@/lib/projectApi";
 import {
   galleryTitleFromFile,
+  pairUrlsWithThumbs,
   uploadProjectFilesToS3,
 } from "@/lib/s3Upload";
+import { displayImageUrl, galleryDisplayUrl } from "@/lib/mediaDisplay";
 import styles from "./ProjectForm.module.css";
 
 const resetFileInput = (ref) => {
@@ -202,10 +204,12 @@ export default function ProjectForm({
   const [coverImage, setCoverImage] = useState(null);
   const [coverImagePreview, setCoverImagePreview] = useState(null);
   const [coverImageChanged, setCoverImageChanged] = useState(false);
+  const [existingCoverThumb, setExistingCoverThumb] = useState("");
 
   const [bannerImage, setBannerImage] = useState(null);
   const [bannerImagePreview, setBannerImagePreview] = useState(null);
   const [bannerImageChanged, setBannerImageChanged] = useState(false);
+  const [existingBannerThumb, setExistingBannerThumb] = useState("");
 
   const [coverVideo, setCoverVideo] = useState(null);
   const [coverVideoPreview, setCoverVideoPreview] = useState(null);
@@ -230,14 +234,23 @@ export default function ProjectForm({
     setGalleryImages(Array.isArray(p.galleryImages) ? [...p.galleryImages] : []);
     setNewGalleryImages([]);
     setLayouts(
-      (p.layouts || []).map((l, i) => ({
-        id: l._id || `layout-${i}`,
-        title: l.title || "",
-        area: l.area != null && l.area !== "" ? String(l.area) : "",
-        price: l.price ?? "",
-        images: layoutImagesFromRow(l),
-        pendingFiles: [],
-      }))
+      (p.layouts || []).map((l, i) => {
+        const images = layoutImagesFromRow(l);
+        const imagesThumb = Array.isArray(l.imagesThumb)
+          ? l.imagesThumb.map((u) => String(u || ""))
+          : images.map((_, idx) =>
+              idx === 0 ? String(l.imageThumb || "") : ""
+            );
+        return {
+          id: l._id || `layout-${i}`,
+          title: l.title || "",
+          area: l.area != null && l.area !== "" ? String(l.area) : "",
+          price: l.price ?? "",
+          images,
+          imagesThumb,
+          pendingFiles: [],
+        };
+      })
     );
     setNewLayouts([]);
     setBrowcherPdfs(loadTitledAssets(p.browcherPdf, "file"));
@@ -246,6 +259,8 @@ export default function ProjectForm({
     setBuilderLogo(p.builderLogo || null);
     setCoverImage(p.coverImage || null);
     setBannerImage(p.bannerImage || null);
+    setExistingCoverThumb(p.coverImageThumb || "");
+    setExistingBannerThumb(p.bannerImageThumb || "");
     setCoverVideo(p.coverVideo || null);
     setWalkthroughVideo(p.walkthroughVideo || null);
     setLogoChanged(false);
@@ -368,13 +383,19 @@ export default function ProjectForm({
     coverImageChanged,
     coverImage,
     coverImagePreview,
-    coverImage
+    displayImageUrl(
+      existingCoverThumb,
+      typeof coverImage === "string" ? coverImage : ""
+    )
   );
   const bannerSrc = displayUrl(
     bannerImageChanged,
     bannerImage,
     bannerImagePreview,
-    bannerImage
+    displayImageUrl(
+      existingBannerThumb,
+      typeof bannerImage === "string" ? bannerImage : ""
+    )
   );
   const coverVideoSrc = displayUrl(
     coverVideoChanged,
@@ -480,25 +501,36 @@ export default function ProjectForm({
         const urlByField = (field) =>
           uploaded.filter((u) => u.field === field).map((h) => h.publicUrl);
 
-        const galleryUrls = uploaded
-          .filter((u) => u.field === "galleryImages")
-          .map((u) => ({
-            title: galleryTitleFromFile(u.file),
-            image: u.publicUrl,
-          }));
+        const galleryPaired = pairUrlsWithThumbs(uploaded, "galleryImages");
+        const galleryUrls = galleryPaired.originals.map((u, i) => ({
+          title: galleryTitleFromFile(u.file),
+          image: u.publicUrl,
+          imageThumb: galleryPaired.thumbs[i] || "",
+        }));
 
-        const layoutImageUrls = urlByField("layoutImages");
+        const layoutPaired = pairUrlsWithThumbs(uploaded, "layoutImages");
         let layoutImgIdx = 0;
         const layoutsPayload = completeLayouts.map((l) => {
-          const images = (l.imageFiles || [])
-            .map(() => layoutImageUrls[layoutImgIdx++] || "")
-            .filter(Boolean);
+          const count = (l.imageFiles || []).length;
+          const images = [];
+          const imagesThumb = [];
+          for (let i = 0; i < count; i++) {
+            const u = layoutPaired.originals[layoutImgIdx];
+            const thumb = layoutPaired.thumbs[layoutImgIdx] || "";
+            layoutImgIdx += 1;
+            if (u?.publicUrl) {
+              images.push(u.publicUrl);
+              imagesThumb.push(thumb);
+            }
+          }
           return {
             title: l.title.trim(),
             area: String(l.area ?? "").trim(),
             price: l.price,
             images,
+            imagesThumb,
             image: images[0] || "",
+            imageThumb: imagesThumb[0] || "",
           };
         });
 
@@ -520,8 +552,10 @@ export default function ProjectForm({
           logo: urlByField("logo")[0] || "",
           builderLogo: urlByField("builderLogo")[0] || "",
           coverImage: urlByField("coverImage")[0] || "",
+          coverImageThumb: urlByField("coverImageThumb")[0] || "",
           coverVideo: urlByField("coverVideo")[0] || "",
           bannerImage: urlByField("bannerImage")[0] || "",
+          bannerImageThumb: urlByField("bannerImageThumb")[0] || "",
           browcherPdf: completeBrowcherPdfs.map((b, i) => ({
             title: b.title.trim(),
             file: urlByField("browcherPdf")[i],
@@ -598,12 +632,15 @@ export default function ProjectForm({
       const firstUrl = (field) =>
         uploaded.find((u) => u.field === field)?.publicUrl;
 
-      const newGalleryPaths = uploaded
-        .filter((u) => u.field === "galleryNewImages")
-        .map((u) => ({
-          title: galleryTitleFromFile(u.file),
-          image: u.publicUrl,
-        }));
+      const newGalleryPaired = pairUrlsWithThumbs(
+        uploaded,
+        "galleryNewImages"
+      );
+      const newGalleryPaths = newGalleryPaired.originals.map((u, i) => ({
+        title: galleryTitleFromFile(u.file),
+        image: u.publicUrl,
+        imageThumb: newGalleryPaired.thumbs[i] || "",
+      }));
 
       const completeNewBrowcherPdfs = newBrowcherPdfs.filter(
         (b) => b.title?.trim() && b.file
@@ -624,22 +661,37 @@ export default function ProjectForm({
         .filter((u) => u.field === "newReraScannerImages")
         .map((u) => u.publicUrl);
 
-      const newLayoutImageUrls = uploaded
-        .filter((u) => u.field === "newlayoutImages")
-        .map((u) => u.publicUrl);
+      const newLayoutPaired = pairUrlsWithThumbs(uploaded, "newlayoutImages");
 
       let newLayoutUrlIdx = 0;
       const mapLayoutRow = (l) => {
-        const uploadedUrls = (l.pendingFiles || []).map(
-          () => newLayoutImageUrls[newLayoutUrlIdx++] || ""
-        );
-        const images = [...(l.images || []), ...uploadedUrls].filter(Boolean);
+        const existingImages = [...(l.images || [])].filter(Boolean);
+        const existingThumbs = Array.isArray(l.imagesThumb)
+          ? [...l.imagesThumb]
+          : existingImages.map(() => "");
+        const pending = l.pendingFiles || [];
+        const uploadedUrls = [];
+        const uploadedThumbs = [];
+        for (let i = 0; i < pending.length; i++) {
+          const u = newLayoutPaired.originals[newLayoutUrlIdx];
+          uploadedUrls.push(u?.publicUrl || "");
+          uploadedThumbs.push(newLayoutPaired.thumbs[newLayoutUrlIdx] || "");
+          newLayoutUrlIdx += 1;
+        }
+        const images = [...existingImages, ...uploadedUrls].filter(Boolean);
+        const imagesThumb = [
+          ...existingThumbs.slice(0, existingImages.length),
+          ...uploadedThumbs,
+        ].slice(0, images.length);
+        while (imagesThumb.length < images.length) imagesThumb.push("");
         return {
           title: l.title,
           area: String(l.area ?? "").trim(),
           price: l.price,
           images,
+          imagesThumb,
           image: images[0] || "",
+          imageThumb: imagesThumb[0] || "",
         };
       };
 
@@ -693,7 +745,12 @@ export default function ProjectForm({
           title: r.title.trim(),
           image: newScannerUrls[i],
         })),
-        galleryImages: galleryImages || [],
+        galleryImages: (galleryImages || []).map((g) => ({
+          title: g.title,
+          image: g.image,
+          imageThumb: g.imageThumb || "",
+          ...(g._id ? { _id: g._id } : {}),
+        })),
         galleryNewImages: newGalleryPaths,
         layouts: (layouts || []).map(mapLayoutRow),
         newLayouts: (newLayouts || []).map(mapLayoutRow),
@@ -708,16 +765,20 @@ export default function ProjectForm({
           firstUrl("builderLogo") ||
           (typeof builderLogo === "string" ? builderLogo : "") ||
           "";
-      if (coverImageChanged)
+      if (coverImageChanged) {
         payload.coverImage =
           firstUrl("coverImage") ||
           (typeof coverImage === "string" ? coverImage : "") ||
           "";
-      if (bannerImageChanged)
+        payload.coverImageThumb = firstUrl("coverImageThumb") || "";
+      }
+      if (bannerImageChanged) {
         payload.bannerImage =
           firstUrl("bannerImage") ||
           (typeof bannerImage === "string" ? bannerImage : "") ||
           "";
+        payload.bannerImageThumb = firstUrl("bannerImageThumb") || "";
+      }
       if (coverVideoChanged)
         payload.coverVideo =
           firstUrl("coverVideo") ||
@@ -1205,7 +1266,10 @@ export default function ProjectForm({
             <div className={styles.thumbGrid}>
               {isEdit
                 ? galleryImages.map((g, i) => {
-                    const src = typeof g === "string" ? g : g.image || g.preview;
+                    const src =
+                      typeof g === "string"
+                        ? g
+                        : galleryDisplayUrl(g) || g.preview || "";
                     const key = g._id || g.image || i;
                     return (
                       <div key={key} className={styles.thumb}>
@@ -1397,7 +1461,10 @@ export default function ProjectForm({
                       {(l.images || []).map((src, i) => (
                         <div key={`${src}-${i}`} className={styles.thumb}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={src} alt="" />
+                          <img
+                            src={displayImageUrl(l.imagesThumb?.[i], src)}
+                            alt=""
+                          />
                           <button
                             type="button"
                             className={styles.thumbRemove}
@@ -1408,6 +1475,9 @@ export default function ProjectForm({
                                     ? {
                                         ...x,
                                         images: (x.images || []).filter(
+                                          (_, idx) => idx !== i
+                                        ),
+                                        imagesThumb: (x.imagesThumb || []).filter(
                                           (_, idx) => idx !== i
                                         ),
                                       }
