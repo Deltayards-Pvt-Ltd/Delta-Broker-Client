@@ -60,6 +60,12 @@ export const NAV_ITEMS = [
       { id: "brokers-pending", label: "Pending", href: "/brokers/pending" },
       { id: "brokers-rejected", label: "Rejected", href: "/brokers/rejected" },
       {
+        id: "brokers-deleted",
+        label: "Bin",
+        href: "/brokers/deleted",
+        roles: [ROLES.SUPER_ADMIN],
+      },
+      {
         id: "brokers-categories",
         label: "Categories",
         href: "/brokers/categories",

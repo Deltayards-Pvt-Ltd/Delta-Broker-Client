@@ -22,6 +22,7 @@ export function breadcrumbsFromPath(pathname) {
     approved: "Approved",
     pending: "Pending",
     rejected: "Rejected",
+    deleted: "Bin",
     categories: "Categories",
     active: "Active",
     closed: "Closed",

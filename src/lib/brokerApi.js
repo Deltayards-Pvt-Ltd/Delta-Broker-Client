@@ -96,6 +96,32 @@ export async function deleteBroker(id) {
   return parse(res);
 }
 
+export async function fetchDeletedBrokers() {
+  const res = await fetch(`${API_URL}/api/brokers/deleted`, {
+    headers: authHeaders(),
+  });
+  return parse(res);
+}
+
+export async function restoreBroker(id) {
+  const res = await fetch(`${API_URL}/api/brokers/${encodeURIComponent(id)}/restore`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  return parse(res);
+}
+
+export async function deleteBrokerPermanently(id) {
+  const res = await fetch(
+    `${API_URL}/api/brokers/${encodeURIComponent(id)}/permanent`,
+    {
+      method: "DELETE",
+      headers: authHeaders(),
+    }
+  );
+  return parse(res);
+}
+
 export async function fetchBrokerLeadCount(id) {
   const res = await fetch(`${API_URL}/api/brokers/${id}/leads-count`, {
     headers: authHeaders(),

@@ -512,3 +512,75 @@
   font-size: 0.75rem;
   line-height: 1;
 }
+
+.alertOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.alertBackdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.alertModal {
+  position: relative;
+  z-index: 1;
+  width: min(360px, 100%);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+}
+
+.alertTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ink, #111);
+}
+
+.alertCopy {
+  margin: 0 0 1.1rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ink-muted, #667);
+}
+
+.alertActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.alertClose {
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border: none;
+  border-radius: 10px;
+  background: #c5a059;
+  color: #14110c;
+  font-size: 0.875rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.app .alertModal {
+  background: #ffffff;
+  border-color: rgba(17, 24, 39, 0.1);
+}
+
+.app .alertTitle {
+  color: #111827;
+}
+
+.app .alertCopy {
+  color: rgba(17, 24, 39, 0.6);
+}

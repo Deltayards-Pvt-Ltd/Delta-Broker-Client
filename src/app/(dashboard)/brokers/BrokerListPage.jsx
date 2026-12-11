@@ -188,7 +188,7 @@ export default function BrokerListPage({
   const onDelete = async (broker) => {
     if (!canEdit || deletingId) return;
     const ok = window.confirm(
-      `Delete “${broker.name || "this broker"}”? This cannot be undone.`
+      `Move “${broker.name || "this broker"}” to the bin? They cannot log in until you restore them. Permanent delete is only from the bin.`
     );
     if (!ok) return;
 

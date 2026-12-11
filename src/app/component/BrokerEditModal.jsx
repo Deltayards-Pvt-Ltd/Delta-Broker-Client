@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { updateBroker, fetchBrokerLeadCount } from "@/lib/brokerApi";
 import { fetchCategories } from "@/lib/categoryApi";
 import styles from "./BrokerEditModal.module.css";
@@ -16,6 +16,7 @@ const EMPTY = {
   partnerType: "individual",
   firmName: "",
   categoryIds: [],
+  showVisits: true,
 };
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -47,10 +48,14 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [leadsCount, setLeadsCount] = useState(null);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [categoryQuery, setCategoryQuery] = useState("");
 
   useEffect(() => {
     if (!open || !broker) return;
     setError("");
+    setCategoryOpen(false);
+    setCategoryQuery("");
     setForm({
       name: broker.name || "",
       email: broker.email || "",
@@ -60,6 +65,7 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
       partnerType: broker.partnerType === "company" ? "company" : "individual",
       firmName: broker.firmName || "",
       categoryIds: categoryIdsFromBroker(broker),
+      showVisits: broker.showVisits !== false,
     });
 
     fetchCategories()
@@ -80,6 +86,17 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, saving, onClose]);
+
+  const categoryQueryText = categoryQuery.trim().toLowerCase();
+  const visibleCategories = useMemo(
+    () =>
+      categories.filter((cat) =>
+        categoryQueryText
+          ? String(cat.name || "").toLowerCase().includes(categoryQueryText)
+          : true
+      ),
+    [categories, categoryQueryText]
+  );
 
   if (!open || !broker) return null;
 
@@ -102,6 +119,9 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
   };
 
   const isCompany = form.partnerType === "company";
+  const selectedCategoryNames = categories
+    .filter((cat) => form.categoryIds.includes(String(cat._id)))
+    .map((cat) => cat.name);
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -136,6 +156,7 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
         partnerType: form.partnerType,
         firmName: isCompany ? form.firmName.trim() : "",
         categories: form.categoryIds,
+        showVisits: form.showVisits,
       };
       if (panTrimmed) payload.panNumber = panTrimmed;
 
@@ -273,37 +294,84 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
             </label>
           </div>
 
-          <fieldset className={styles.categories}>
-            <legend>
-              <span>Categories</span>
-            </legend>
+          <div className={styles.visitRow}>
+            <div>
+              <p className={styles.visitLabel}>Show visits</p>
+              <p className={styles.hint}>
+                Visits list and analytics charts for this partner.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`${styles.switch} ${form.showVisits ? styles.switchOn : ""}`}
+              onClick={() => setField("showVisits", !form.showVisits)}
+              disabled={saving}
+              role="switch"
+              aria-checked={form.showVisits}
+              aria-label="Show visits"
+            >
+              <span className={styles.switchKnob} />
+            </button>
+          </div>
+
+          <div className={styles.field}>
+            <span>Categories</span>
             {categories.length === 0 ? (
               <p className={styles.hint}>
                 No categories yet. Create them under Brokers → Categories.
               </p>
             ) : (
-              <div className={styles.chips} role="group" aria-label="Categories">
-                {categories.map((cat) => {
-                  const id = String(cat._id);
-                  const active = form.categoryIds.includes(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`${styles.chip} ${
-                        active ? styles.chipActive : ""
-                      }`}
-                      onClick={() => toggleCategory(id)}
+              <div className={styles.dropdown}>
+                <button
+                  type="button"
+                  className={styles.dropdownTrigger}
+                  onClick={() => setCategoryOpen((open) => !open)}
+                  disabled={saving}
+                  aria-expanded={categoryOpen}
+                >
+                  <span>
+                    {selectedCategoryNames.length
+                      ? selectedCategoryNames.join(", ")
+                      : "Select categories"}
+                  </span>
+                  <ChevronDown size={16} />
+                </button>
+                {categoryOpen ? (
+                  <div className={styles.dropdownPanel}>
+                    <input
+                      value={categoryQuery}
+                      onChange={(e) => setCategoryQuery(e.target.value)}
+                      placeholder="Search categories"
                       disabled={saving}
-                      aria-pressed={active}
-                    >
-                      {cat.name}
-                    </button>
-                  );
-                })}
+                    />
+                    {visibleCategories.length === 0 ? (
+                      <p className={styles.hint}>No matches</p>
+                    ) : (
+                      <ul className={styles.dropdownList}>
+                        {visibleCategories.map((cat) => {
+                          const id = String(cat._id);
+                          const checked = form.categoryIds.includes(id);
+                          return (
+                            <li key={id}>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  disabled={saving}
+                                  onChange={() => toggleCategory(id)}
+                                />
+                                <span>{cat.name}</span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
               </div>
             )}
-          </fieldset>
+          </div>
 
           {error ? (
             <p className={styles.error} role="alert">

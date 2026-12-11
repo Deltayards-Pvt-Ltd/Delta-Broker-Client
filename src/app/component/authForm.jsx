@@ -43,8 +43,12 @@ export default function AuthForm({ theme = "default" }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const [error, setError] = useState("");
+  const [alert, setAlert] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const showAlert = (title, message) => {
+    setAlert({ title, message });
+  };
 
   useEffect(() => {
     if (!otpUntil) return undefined;
@@ -59,7 +63,6 @@ export default function AuthForm({ theme = "default" }) {
     setDemoOtp(null);
     setOtpUntil(0);
     setPassword("");
-    setError("");
   };
 
   const handlePhoneChange = (value) => {
@@ -69,9 +72,8 @@ export default function AuthForm({ theme = "default" }) {
   };
 
   const handleCheckPhone = async () => {
-    setError("");
     if (!isValidPhone(phone)) {
-      setError("Enter a valid 10-digit mobile number");
+      showAlert("Check mobile number", "Enter a valid 10-digit mobile number.");
       return;
     }
 
@@ -80,18 +82,23 @@ export default function AuthForm({ theme = "default" }) {
       const data = await loginCheckPhone(phone);
       setPhoneStatus(data);
       if (!data.canLogin) {
-        setError(data.message || "Cannot sign in with this number");
+        showAlert(
+          "Unable to sign in",
+          data.message || "We could not continue with this number."
+        );
       }
     } catch (err) {
       setPhoneStatus(null);
-      setError(err.message || "Failed to check number");
+      showAlert(
+        "Unable to sign in",
+        err.message || "Something went wrong. Please try again."
+      );
     } finally {
       setChecking(false);
     }
   };
 
   const handleSendOtp = async () => {
-    setError("");
     setSending(true);
     try {
       const data = await loginSendOtp(phone);
@@ -100,7 +107,10 @@ export default function AuthForm({ theme = "default" }) {
       setDemoOtp(data.demoOtp || null);
       setOtpUntil(Date.now() + OTP_MS);
     } catch (err) {
-      setError(err.message || "Failed to send OTP");
+      showAlert(
+        "Unable to send code",
+        err.message || "Could not send the code. Please try again."
+      );
     } finally {
       setSending(false);
     }
@@ -108,13 +118,15 @@ export default function AuthForm({ theme = "default" }) {
 
   const handleBrokerLogin = async (e) => {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
     try {
       const data = await loginWithOtp(phone, otp);
       router.replace(getPostLoginPath(data.user));
     } catch (err) {
-      setError(err.message || "Login failed");
+      showAlert(
+        "Incorrect code",
+        err.message || "The code you entered is incorrect. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -122,9 +134,8 @@ export default function AuthForm({ theme = "default" }) {
 
   const handleAdminLogin = async (e) => {
     e.preventDefault();
-    setError("");
     if (!isValidAdminPin(password)) {
-      setError("Password must be exactly 4 digits");
+      showAlert("Check password", "Password must be exactly 4 digits.");
       return;
     }
     setSubmitting(true);
@@ -132,7 +143,10 @@ export default function AuthForm({ theme = "default" }) {
       const data = await loginWithPassword(phone, password);
       router.replace(getPostLoginPath(data.user));
     } catch (err) {
-      setError(err.message || "Login failed");
+      showAlert(
+        "Unable to sign in",
+        err.message || "Incorrect password. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -157,10 +171,10 @@ export default function AuthForm({ theme = "default" }) {
     setOtpUntil(0);
     setPassword("");
     setPhoneStatus(null);
-    setError("");
   };
 
   return (
+    <>
     <form
       className={`${styles.form} ${isApp ? styles.app : ""}`}
       onSubmit={isAdminPath ? handleAdminLogin : handleBrokerLogin}
@@ -336,12 +350,6 @@ export default function AuthForm({ theme = "default" }) {
         </>
       ) : null}
 
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
-
       {isApp ? (
         <p className={styles.secureHint}>
           <span className={styles.secureHintIcon} aria-hidden>
@@ -360,5 +368,30 @@ export default function AuthForm({ theme = "default" }) {
         </Link>
       </p>
     </form>
+
+      {alert ? (
+        <div className={styles.alertOverlay} role="presentation">
+          <button
+            type="button"
+            className={styles.alertBackdrop}
+            aria-label="Close"
+            onClick={() => setAlert(null)}
+          />
+          <div className={styles.alertModal} role="dialog" aria-modal="true">
+            <h2 className={styles.alertTitle}>{alert.title}</h2>
+            <p className={styles.alertCopy}>{alert.message}</p>
+            <div className={styles.alertActions}>
+              <button
+                type="button"
+                className={styles.alertClose}
+                onClick={() => setAlert(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

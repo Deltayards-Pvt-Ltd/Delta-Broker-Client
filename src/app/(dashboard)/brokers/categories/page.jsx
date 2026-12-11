@@ -9,14 +9,34 @@ import {
   createCategory,
   deleteCategory,
   fetchCategories,
-  fetchCategory,
   updateCategory,
   updateCategoryMembers,
 } from "@/lib/categoryApi";
+import Pagination from "@/app/component/Pagination";
 import styles from "./categories.module.css";
+
+const PAGE_LIMIT = 100;
 
 function emptyForm() {
   return { name: "", description: "" };
+}
+
+function inCategory(broker, categoryId) {
+  const id = String(categoryId);
+  return (broker?.categories || []).some(
+    (c) => String(typeof c === "object" && c !== null ? c._id : c) === id
+  );
+}
+
+function withCategory(broker, category, add) {
+  const id = String(category._id);
+  const current = (broker.categories || []).map((c) =>
+    typeof c === "object" && c !== null ? c : { _id: c }
+  );
+  const next = add
+    ? [...current.filter((c) => String(c._id) !== id), { _id: category._id, name: category.name }]
+    : current.filter((c) => String(c._id) !== id);
+  return { ...broker, categories: next };
 }
 
 function CategoriesPageInner() {
@@ -32,12 +52,13 @@ function CategoriesPageInner() {
   const [form, setForm] = useState(emptyForm());
   const [busy, setBusy] = useState(false);
 
-  // members modal
-  const [members, setMembers] = useState([]);
+  const [brokers, setBrokers] = useState([]);
   const [memberSearch, setMemberSearch] = useState("");
-  const [searchHits, setSearchHits] = useState([]);
-  const [searchBusy, setSearchBusy] = useState(false);
-  const [picked, setPicked] = useState(() => new Set());
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [listBusy, setListBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,10 +78,54 @@ function CategoriesPageInner() {
     load();
   }, [load]);
 
-  const memberIds = useMemo(
-    () => new Set(members.map((b) => String(b._id))),
-    [members]
-  );
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(memberSearch.trim()), 280);
+    return () => clearTimeout(t);
+  }, [memberSearch]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQ]);
+
+  useEffect(() => {
+    if (modal !== "members" || !selected) return;
+    let cancelled = false;
+    (async () => {
+      setListBusy(true);
+      setError("");
+      try {
+        const data = await fetchBrokers({
+          status: "all",
+          page,
+          limit: PAGE_LIMIT,
+          q: debouncedQ || undefined,
+        });
+        if (cancelled) return;
+        setBrokers(data.brokers || []);
+        setTotal(data.count ?? 0);
+        setTotalPages(data.totalPages ?? 1);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err.message || "Failed to load brokers");
+        setBrokers([]);
+        setTotal(0);
+        setTotalPages(1);
+      } finally {
+        if (!cancelled) setListBusy(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [modal, selected, page, debouncedQ]);
+
+  const pageCheckedCount = useMemo(() => {
+    if (!selected) return 0;
+    return brokers.filter((b) => inCategory(b, selected._id)).length;
+  }, [brokers, selected]);
+
+  const allOnPageChecked =
+    brokers.length > 0 && pageCheckedCount === brokers.length;
 
   const openCreate = () => {
     setOk("");
@@ -81,31 +146,35 @@ function CategoriesPageInner() {
     setModal("edit");
   };
 
-  const openMembers = async (cat) => {
+  const openMembers = (cat) => {
     setOk("");
     setError("");
     setSelected(cat);
     setMemberSearch("");
-    setSearchHits([]);
-    setPicked(new Set());
+    setDebouncedQ("");
+    setPage(1);
+    setBrokers([]);
     setModal("members");
-    setBusy(true);
-    try {
-      const data = await fetchCategory(cat._id);
-      setMembers(data.brokers || []);
-      setSelected(data.category || cat);
-    } catch (err) {
-      setError(err.message || "Failed to load members");
-      setModal(null);
-    } finally {
-      setBusy(false);
-    }
   };
 
   const closeModal = () => {
     if (busy) return;
     setModal(null);
     setSelected(null);
+  };
+
+  const applyMemberCount = (category) => {
+    const count = category?.brokerCount ?? 0;
+    setSelected((prev) =>
+      prev ? { ...prev, brokerCount: count } : prev
+    );
+    setCategories((rows) =>
+      rows.map((row) =>
+        String(row._id) === String(category?._id || selected?._id)
+          ? { ...row, brokerCount: count }
+          : row
+      )
+    );
   };
 
   const onCreate = async (e) => {
@@ -167,76 +236,58 @@ function CategoriesPageInner() {
     }
   };
 
-  useEffect(() => {
-    if (modal !== "members") return;
-    const q = memberSearch.trim();
-    if (q.length < 2) {
-      setSearchHits([]);
-      return;
-    }
-    let cancelled = false;
-    const t = setTimeout(async () => {
-      setSearchBusy(true);
-      try {
-        const data = await fetchBrokers({ status: "approved", q, limit: 20 });
-        if (!cancelled) setSearchHits(data.brokers || []);
-      } catch {
-        if (!cancelled) setSearchHits([]);
-      } finally {
-        if (!cancelled) setSearchBusy(false);
-      }
-    }, 280);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [memberSearch, modal]);
-
-  const togglePick = (id) => {
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const addPicked = async () => {
-    if (!selected || picked.size === 0) return;
+  const toggleMember = async (broker) => {
+    if (!selected || busy) return;
+    const id = String(broker._id);
+    const removing = inCategory(broker, selected._id);
     setBusy(true);
     setError("");
     try {
       const data = await updateCategoryMembers(selected._id, {
-        brokerIds: [...picked],
-        action: "add",
+        brokerIds: [id],
+        action: removing ? "remove" : "add",
       });
-      setMembers(data.brokers || []);
-      setSelected(data.category || selected);
-      setPicked(new Set());
-      setOk(data.message || "Brokers added");
-      await load();
+      setBrokers((rows) =>
+        rows.map((row) =>
+          String(row._id) === id
+            ? withCategory(row, selected, !removing)
+            : row
+        )
+      );
+      applyMemberCount(data.category);
     } catch (err) {
-      setError(err.message || "Add failed");
+      setError(err.message || "Could not update members");
     } finally {
       setBusy(false);
     }
   };
 
-  const removeMember = async (brokerId) => {
-    if (!selected) return;
+  const togglePage = async () => {
+    if (!selected || busy || brokers.length === 0) return;
+    const action = allOnPageChecked ? "remove" : "add";
+    const brokerIds = brokers
+      .filter((b) => inCategory(b, selected._id) === allOnPageChecked)
+      .map((b) => String(b._id));
+    if (!brokerIds.length) return;
+
     setBusy(true);
     setError("");
     try {
       const data = await updateCategoryMembers(selected._id, {
-        brokerIds: [brokerId],
-        action: "remove",
+        brokerIds,
+        action,
       });
-      setMembers(data.brokers || []);
-      setSelected(data.category || selected);
-      setOk(data.message || "Broker removed");
-      await load();
+      const idSet = new Set(brokerIds);
+      setBrokers((rows) =>
+        rows.map((row) =>
+          idSet.has(String(row._id))
+            ? withCategory(row, selected, action === "add")
+            : row
+        )
+      );
+      applyMemberCount(data.category);
     } catch (err) {
-      setError(err.message || "Remove failed");
+      setError(err.message || "Could not update members");
     } finally {
       setBusy(false);
     }
@@ -413,7 +464,8 @@ function CategoriesPageInner() {
           >
             <h2 className={styles.modalTitle}>{selected.name} · members</h2>
             <p className={styles.hint}>
-              Search approved brokers and add them. Remove from the list below.
+              {selected.brokerCount ?? 0} in this category. Tick to add, untick
+              to remove. Select all applies to this page only.
             </p>
 
             <label className={styles.searchLabel}>
@@ -423,82 +475,65 @@ function CategoriesPageInner() {
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Name, phone, email…"
                 disabled={busy}
+                autoFocus
               />
             </label>
 
-            {searchBusy ? (
-              <p className={styles.muted}>Searching…</p>
-            ) : searchHits.length > 0 ? (
-              <ul className={styles.pickList}>
-                {searchHits.map((b) => {
-                  const id = String(b._id);
-                  const already = memberIds.has(id);
-                  return (
-                    <li key={id}>
-                      <label className={styles.pickRow}>
-                        <input
-                          type="checkbox"
-                          checked={already || picked.has(id)}
-                          disabled={already || busy}
-                          onChange={() => togglePick(id)}
-                        />
-                        <span>
-                          <strong>{b.name}</strong>
-                          <span className={styles.pickMeta}>
-                            {b.phone}
-                            {b.firmName ? ` · ${b.firmName}` : ""}
-                          </span>
-                        </span>
-                        {already ? (
-                          <span className={styles.inBadge}>In category</span>
-                        ) : null}
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : memberSearch.trim().length >= 2 ? (
-              <p className={styles.muted}>No matches</p>
-            ) : null}
-
-            {picked.size > 0 ? (
-              <button
-                type="button"
-                className={styles.primaryBtn}
-                onClick={addPicked}
-                disabled={busy}
-              >
-                Add {picked.size} selected
-              </button>
-            ) : null}
-
-            <h3 className={styles.subhead}>
-              Current members ({members.length})
-            </h3>
-            {members.length === 0 ? (
-              <p className={styles.muted}>No brokers in this category yet.</p>
+            {listBusy ? (
+              <p className={styles.muted}>Loading…</p>
+            ) : brokers.length === 0 ? (
+              <p className={styles.muted}>
+                {debouncedQ ? "No matches" : "No brokers found."}
+              </p>
             ) : (
-              <ul className={styles.memberList}>
-                {members.map((b) => (
-                  <li key={b._id} className={styles.memberRow}>
-                    <span>
-                      <strong>{b.name}</strong>
-                      <span className={styles.pickMeta}>
-                        {b.phone}
-                        {b.firmName ? ` · ${b.firmName}` : ""}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.dangerBtn}
-                      onClick={() => removeMember(b._id)}
-                      disabled={busy}
-                    >
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <label className={styles.selectAll}>
+                  <input
+                    type="checkbox"
+                    checked={allOnPageChecked}
+                    disabled={busy}
+                    onChange={togglePage}
+                  />
+                  <span>
+                    Select all on this page ({pageCheckedCount}/{brokers.length})
+                  </span>
+                </label>
+
+                <ul className={styles.pickList}>
+                  {brokers.map((broker) => {
+                    const id = String(broker._id);
+                    const checked = inCategory(broker, selected._id);
+                    return (
+                      <li key={id}>
+                        <label className={styles.pickRow}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={busy}
+                            onChange={() => toggleMember(broker)}
+                          />
+                          <span>
+                            <strong>{broker.name}</strong>
+                            <span className={styles.pickMeta}>
+                              {broker.phone}
+                              {broker.firmName ? ` · ${broker.firmName}` : ""}
+                            </span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  total={total}
+                  limit={PAGE_LIMIT}
+                  disabled={busy || listBusy}
+                  onPageChange={setPage}
+                />
+              </>
             )}
 
             {error && modal === "members" ? (

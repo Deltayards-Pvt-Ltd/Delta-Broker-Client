@@ -98,76 +98,33 @@ function topPartnersChart(data) {
   };
 }
 
-const SAMPLE_FC_PARTNERS = [
-  { label: "Horizon Realty", value: 12 },
-  { label: "Skyline CP", value: 8 },
-  { label: "Delta Homes", value: 5 },
-  { label: "Prime Brokers", value: 3 },
-  { label: "Apex Channel", value: 2 },
-];
-
-const SAMPLE_FC_MONTH = [2, 1, 3, 0, 4, 2, 5, 3, 1, 2, 0, 4];
-
-function sampleFcSeries(series) {
-  const labels = series.length
-    ? series.map((p) => p.label)
-    : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"];
-  return labels.map((label, i) => ({
-    label,
-    value: SAMPLE_FC_MONTH[i % SAMPLE_FC_MONTH.length],
-  }));
-}
-
 function fcPartnersChart(data) {
   const series = (data?.series || [])
     .filter((p) => (p.value || 0) > 0)
     .slice(0, 5);
   const total = series.reduce((n, p) => n + (p.value || 0), 0);
-  if (total) {
-    return {
-      id: "fcPartners",
-      type: "pie",
-      title: "Final closures",
-      name: "FC",
-      empty: "No final closures in this range.",
-      total,
-      series,
-    };
-  }
   return {
     id: "fcPartners",
     type: "pie",
     title: "Final closures",
     name: "FC",
     empty: "No final closures in this range.",
-    total: SAMPLE_FC_PARTNERS.reduce((n, p) => n + p.value, 0),
-    series: SAMPLE_FC_PARTNERS,
+    total,
+    series,
   };
 }
 
 function fcSeriesChart(data) {
   const series = data?.series || [];
   const total = data?.total ?? series.reduce((n, p) => n + (p.value || 0), 0);
-  if (total) {
-    return {
-      id: "fcSeries",
-      type: "area",
-      title: "Final closures",
-      name: "FC",
-      empty: "No final closures in this range.",
-      total,
-      series,
-    };
-  }
-  const sample = sampleFcSeries(series);
   return {
     id: "fcSeries",
     type: "area",
     title: "Final closures",
     name: "FC",
     empty: "No final closures in this range.",
-    total: sample.reduce((n, p) => n + p.value, 0),
-    series: sample,
+    total,
+    series,
   };
 }
 

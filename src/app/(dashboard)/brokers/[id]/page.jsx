@@ -212,7 +212,7 @@ export default function BrokerDetailsPage() {
   const onDelete = async () => {
     if (!broker || !canEdit || deleting) return;
     const ok = window.confirm(
-      `Delete “${broker.name || "this broker"}”? This cannot be undone.`
+      `Move “${broker.name || "this broker"}” to the bin? They cannot log in until you restore them. Permanent delete is only from the bin.`
     );
     if (!ok) return;
 
@@ -323,23 +323,31 @@ export default function BrokerDetailsPage() {
                     <span className={styles.switchKnob} />
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className={styles.editBtn}
-                  onClick={() => setEditing(true)}
-                >
-                  <Pencil size={14} strokeWidth={1.75} />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className={styles.deleteBtn}
-                  disabled={deleting}
-                  onClick={onDelete}
-                >
-                  <Trash2 size={14} strokeWidth={2} />
-                  {deleting ? "…" : "Delete"}
-                </button>
+                {broker.status === "deleted" ? (
+                  <Link href="/brokers/deleted" className={styles.editBtn}>
+                    In the bin
+                  </Link>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.editBtn}
+                      onClick={() => setEditing(true)}
+                    >
+                      <Pencil size={14} strokeWidth={1.75} />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.deleteBtn}
+                      disabled={deleting}
+                      onClick={onDelete}
+                    >
+                      <Trash2 size={14} strokeWidth={2} />
+                      {deleting ? "…" : "Delete"}
+                    </button>
+                  </>
+                )}
               </div>
             ) : null}
           </section>

@@ -52,6 +52,8 @@ export default function AccountPage() {
   const { user, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const isStaff = isStaffRole(user?.role);
   const isBroker = isBrokerRole(user?.role);
@@ -71,19 +73,23 @@ export default function AccountPage() {
     }
   };
 
-  const onDeleteAccount = async () => {
+  const onDeleteAccount = () => {
     if (!isBroker || deleting || loggingOut) return;
-    const ok = window.confirm(
-      "Delete your account permanently? This removes your name, email, phone, PAN, and all profile data from Delta Yards. This cannot be undone."
-    );
-    if (!ok) return;
+    setDeleteError("");
+    setDeleteOpen(true);
+  };
+
+  const confirmDeleteAccount = async () => {
+    if (!isBroker || deleting || loggingOut) return;
     setDeleting(true);
+    setDeleteError("");
     try {
       await deleteMyAccount();
+      setDeleteOpen(false);
       await logout();
       router.replace("/login");
     } catch (err) {
-      window.alert(err.message || "Failed to delete account");
+      setDeleteError(err.message || "Could not delete account.");
       setDeleting(false);
     }
   };
@@ -176,9 +182,9 @@ export default function AccountPage() {
       ) : null}
 
       <div className={styles.actions}>
-        <button type="button" className={styles.callBtn} onClick={() => {}}>
+        {/* <button type="button" className={styles.callBtn} onClick={() => {}}>
           Call Delta Yards office
-        </button>
+        </button> */}
 
         <button
           type="button"
@@ -202,6 +208,50 @@ export default function AccountPage() {
       </div>
 
       <p className={styles.version}>Delta Yards · v{APP_VERSION}</p>
+
+      {deleteOpen ? (
+        <div className={styles.overlay} role="presentation">
+          <button
+            type="button"
+            className={styles.backdrop}
+            aria-label="Close"
+            onClick={() => {
+              if (deleting) return;
+              setDeleteOpen(false);
+              setDeleteError("");
+            }}
+          />
+          <div className={styles.modal} role="dialog" aria-modal="true">
+            <h2 className={styles.modalTitle}>Delete account?</h2>
+            <p className={styles.modalCopy}>
+              {deleteError ||
+                "Your account will be deactivated. After 30 days, it will be permanently removed."}
+            </p>
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalCancel}
+                disabled={deleting}
+                onClick={() => {
+                  if (deleting) return;
+                  setDeleteOpen(false);
+                  setDeleteError("");
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.modalDelete}
+                disabled={deleting}
+                onClick={confirmDeleteAccount}
+              >
+                {deleting ? "Please wait…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
