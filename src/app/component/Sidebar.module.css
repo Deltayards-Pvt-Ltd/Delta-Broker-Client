@@ -79,6 +79,14 @@
   object-fit: contain;
 }
 
+.wordmarkImg {
+  display: block;
+  width: min(100%, 196px);
+  height: 42px;
+  object-fit: contain;
+  object-position: left center;
+}
+
 .brandText {
   display: flex;
   flex-direction: column;

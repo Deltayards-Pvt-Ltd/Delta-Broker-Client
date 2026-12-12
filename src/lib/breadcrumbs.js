@@ -7,6 +7,7 @@ export function breadcrumbsFromPath(pathname) {
     analytics: "Analytics",
     approvals: "Approvals",
     broadcast: "Broadcast",
+    support: "Support",
     updates: "Updates",
     notifications: "Updates",
     leads: "Visits",

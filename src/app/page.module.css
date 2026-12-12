@@ -46,6 +46,12 @@
   text-decoration: none;
 }
 
+.brandWordmarkImg {
+  width: min(196px, 48vw);
+  height: 42px;
+  object-fit: contain;
+}
+
 .brandMark {
   width: 48px;
   height: 48px;

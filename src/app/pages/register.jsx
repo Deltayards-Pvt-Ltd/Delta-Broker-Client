@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import PartnerShell from "@/app/component/PartnerShell";
 import RegisterForm from "@/app/component/registerForm";
 import { getPostLoginPath } from "@/lib/auth";
+import { BRAND_LOGO_WITH_TEXT } from "@/lib/brand";
 import styles from "./register.module.css";
 
 const NEXT_STEPS = [
@@ -42,10 +43,10 @@ export default function RegisterPage() {
       <PartnerShell navMode="pending" variant="light" hideBrand>
         <div className={styles.brandHero}>
           <Image
-            src="/delta_logo_with_text.png"
+            src={BRAND_LOGO_WITH_TEXT}
             alt="Delta Yards Channel Partner"
             width={220}
-            height={132}
+            height={48}
             className={styles.brandHeroImg}
             priority
           />
@@ -85,10 +86,10 @@ export default function RegisterPage() {
     <PartnerShell activeNav="register" variant="light" hideBrand wide>
       <div className={styles.brandHero}>
         <Image
-          src="/delta_logo_with_text.png"
+          src={BRAND_LOGO_WITH_TEXT}
           alt="Delta Yards Channel Partner"
           width={220}
-          height={132}
+          height={48}
           className={styles.brandHeroImg}
           priority
         />

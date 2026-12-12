@@ -36,6 +36,12 @@ export const NAV_ITEMS = [
     roles: STAFF_ROLES,
   },
   {
+    id: "support",
+    label: "Support",
+    href: "/support",
+    icon: "support",
+  },
+  {
     id: "updates",
     label: "Updates",
     href: "/updates",
@@ -177,6 +183,11 @@ export const TOP_TABS = [
     roles: STAFF_ROLES,
   },
   {
+    id: "support",
+    label: "Support",
+    href: "/support",
+  },
+  {
     id: "updates",
     label: "Updates",
     href: "/updates",
@@ -268,7 +279,9 @@ export function canAccessPath(pathname, role) {
       pathname === "/projects/closed" ||
       pathname.startsWith("/projects/") ||
       pathname === "/offers" ||
-      pathname.startsWith("/offers/")
+      pathname.startsWith("/offers/") ||
+      pathname === "/support" ||
+      (pathname.startsWith("/support/") && pathname !== "/support/new")
     ) {
       // Categories manage is super_admin only
       if (pathname.startsWith("/brokers/categories")) return false;
@@ -285,6 +298,7 @@ export function canAccessPath(pathname, role) {
   if (pathname === "/profile/password") return true;
   if (pathname === "/analytics" || pathname.startsWith("/analytics/")) return true;
   if (pathname === "/updates") return true;
+  if (pathname === "/support" || pathname.startsWith("/support/")) return true;
   if (pathname === "/projects") return true;
   if (pathname === "/leads" || pathname.startsWith("/leads/")) return true;
 

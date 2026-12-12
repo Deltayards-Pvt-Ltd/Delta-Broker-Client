@@ -115,6 +115,12 @@
   border-radius: 14px;
 }
 
+.brandWordmarkImg {
+  width: min(196px, 48vw);
+  height: 42px;
+  object-fit: contain;
+}
+
 .brandWordmark {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: clamp(1.05rem, 2.4vw, 1.2rem);

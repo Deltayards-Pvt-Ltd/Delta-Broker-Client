@@ -9,6 +9,7 @@ import {
   ContactRound,
   BarChart3,
   Smartphone,
+  MessageCircle,
 } from "lucide-react";
 
 const ICONS = {
@@ -22,6 +23,7 @@ const ICONS = {
   contact: ContactRound,
   chart: BarChart3,
   phone: Smartphone,
+  support: MessageCircle,
 };
 
 export function NavIcon({ name, size = 18 }) {

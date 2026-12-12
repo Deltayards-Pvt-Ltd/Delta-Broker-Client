@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { getPostLoginPath } from "@/lib/auth";
-import { brandLogoMarkSrc } from "@/lib/brand";
+import { brandWordmarkSrc } from "@/lib/brand";
 import styles from "./page.module.css";
 
 const STEPS = [
@@ -40,20 +40,13 @@ export default function LandingPage() {
         <header className={`${styles.header} ${styles.reveal}`}>
           <Link href="/" className={styles.brand}>
             <Image
-              src={brandLogoMarkSrc(false)}
+              src={brandWordmarkSrc(false)}
               alt="Delta Yards"
-              width={48}
-              height={48}
-              className={styles.brandMark}
+              width={196}
+              height={42}
+              className={styles.brandWordmarkImg}
               priority
             />
-            <span className={styles.brandText}>
-              <span className={styles.brandWordmark}>
-                <span className={styles.brandDelta}>DELTA</span>{" "}
-                <span className={styles.brandYards}>YARDS</span>
-              </span>
-              <span className={styles.brandTag}>Channel Partner Platform</span>
-            </span>
           </Link>
           <nav className={styles.nav}>
             <Link href="/login" className={styles.navPrimary}>

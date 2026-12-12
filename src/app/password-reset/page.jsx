@@ -7,6 +7,7 @@ import PartnerShell from "@/app/component/PartnerShell";
 import { useAuth } from "@/context/AuthContext";
 import { skipPasswordReset } from "@/lib/loginApi";
 import { isStaffRole } from "@/lib/roles";
+import { BRAND_LOGO_WITH_TEXT } from "@/lib/brand";
 import styles from "@/app/pages/login.module.css";
 import formStyles from "@/app/component/authForm.module.css";
 
@@ -62,10 +63,10 @@ export default function PasswordResetGatePage() {
       <div className={styles.appTheme}>
         <div className={styles.brandHero}>
           <Image
-            src="/delta_logo_with_text.png"
+            src={BRAND_LOGO_WITH_TEXT}
             alt="Delta Yards Channel Partner"
             width={220}
-            height={132}
+            height={48}
             className={styles.brandHeroImg}
             priority
           />

@@ -7,6 +7,7 @@ import AuthForm from "@/app/component/authForm";
 import PartnerShell from "@/app/component/PartnerShell";
 import { useAuth } from "@/context/AuthContext";
 import { getPostLoginPath } from "@/lib/auth";
+import { BRAND_LOGO_WITH_TEXT } from "@/lib/brand";
 import styles from "./login.module.css";
 
 export default function LoginPage() {
@@ -39,10 +40,10 @@ export default function LoginPage() {
       <div className={styles.appTheme}>
         <div className={styles.brandHero}>
           <Image
-            src="/delta_logo_with_text.png"
+            src={BRAND_LOGO_WITH_TEXT}
             alt="Delta Yards Channel Partner"
             width={280}
-            height={168}
+            height={60}
             className={styles.brandHeroImg}
             priority
           />

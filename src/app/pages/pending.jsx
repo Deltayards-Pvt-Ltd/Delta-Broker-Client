@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import PartnerShell from "@/app/component/PartnerShell";
 import { useAuth } from "@/context/AuthContext";
 import { getPostLoginPath, isBrokerPending } from "@/lib/auth";
+import { BRAND_LOGO_WITH_TEXT } from "@/lib/brand";
 import styles from "../pages/register.module.css";
 
 const NEXT_STEPS = [
@@ -46,7 +47,7 @@ export default function PendingPage() {
       <div className={`${styles.brandHero}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/delta_logo_with_text.png"
+          src={BRAND_LOGO_WITH_TEXT}
           alt="Delta Yards"
           className={styles.brandHeroImg}
         />

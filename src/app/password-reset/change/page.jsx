@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import PartnerShell from "@/app/component/PartnerShell";
 import ChangePasswordForm from "@/app/component/ChangePasswordForm";
+import { BRAND_LOGO_WITH_TEXT } from "@/lib/brand";
 import styles from "@/app/pages/login.module.css";
 
 function Fallback() {
@@ -20,10 +21,10 @@ function ChangePasswordAuth() {
       <div className={styles.appTheme}>
         <div className={styles.brandHero}>
           <Image
-            src="/delta_logo_with_text.png"
+            src={BRAND_LOGO_WITH_TEXT}
             alt="Delta Yards Channel Partner"
             width={220}
-            height={132}
+            height={48}
             className={styles.brandHeroImg}
             priority
           />

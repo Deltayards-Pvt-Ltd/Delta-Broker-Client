@@ -7,10 +7,9 @@ import { ChevronDown, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { NAV_ITEMS, navForRole } from "@/lib/nav";
-import { isStaffRole, staffLabel } from "@/lib/roles";
 import { NavIcon } from "@/app/component/NavIcon";
 import { useStaffPendingCount } from "@/lib/usePendingCount";
-import { brandLogoMarkSrc } from "@/lib/brand";
+import { brandWordmarkSrc } from "@/lib/brand";
 import styles from "./Sidebar.module.css";
 
 function isExactActive(pathname, href) {
@@ -100,21 +99,13 @@ export default function Sidebar({ open, onClose, persistent }) {
       >
         <div className={styles.head}>
           <div className={styles.brandBlock}>
-            <span className={styles.logoMark} aria-hidden>
-              <img
-                src={brandLogoMarkSrc(isLight)}
-                alt=""
-                className={styles.logoImg}
-                width={28}
-                height={28}
-              />
-            </span>
-            <div className={styles.brandText}>
-              <span className={styles.brand}>DELTA YARDS</span>
-              <span className={styles.brandSub}>
-                {isStaffRole(role) ? staffLabel(role) : "Channel Partner"}
-              </span>
-            </div>
+            <img
+              src={brandWordmarkSrc(isLight)}
+              alt="Delta Yards"
+              className={styles.wordmarkImg}
+              width={196}
+              height={42}
+            />
           </div>
           {!persistent ? (
             <button

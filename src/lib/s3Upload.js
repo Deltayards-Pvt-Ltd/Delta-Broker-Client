@@ -188,6 +188,59 @@ export async function uploadOfferFilesToS3(offerTitle, entries) {
   }));
 }
 
+/**
+ * Presign + PUT support ticket images (max 5, 2 MB each — enforced by API).
+ * @param {File[]} files
+ * @param {{ ticketId?: string }} [opts]
+ * @returns {Promise<{ key: string, mime: string, size: number, publicUrl: string }[]>}
+ */
+export async function uploadSupportFilesToS3(files, opts = {}) {
+  const valid = (files || []).filter((f) => f instanceof File);
+  if (!valid.length) return [];
+
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_BACKEND_URL is not set");
+  }
+
+  const token = getToken();
+  const res = await fetch(`${API_URL}/api/support/presign-uploads`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      ticketId: opts.ticketId || undefined,
+      files: valid.map((file) => ({
+        fileName: file.name,
+        contentType: file.type || "image/jpeg",
+        size: file.size,
+      })),
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success || !Array.isArray(data.uploads)) {
+    throw new Error(data?.message || "Could not get upload URLs");
+  }
+  if (data.uploads.length !== valid.length) {
+    throw new Error("Upload URL count mismatch");
+  }
+
+  await Promise.all(
+    data.uploads.map((upload, i) =>
+      putToPresignedUrl(upload.uploadUrl, valid[i], { field: "support" })
+    )
+  );
+
+  return data.uploads.map((upload, i) => ({
+    key: upload.key,
+    mime: upload.contentType || valid[i].type || "image/jpeg",
+    size: valid[i].size || 1,
+    publicUrl: upload.publicUrl,
+  }));
+}
+
 export function galleryTitleFromFile(file) {
   return file.name.replace(/\s+/g, "_").split(".")[0];
 }
