@@ -58,20 +58,6 @@ export function formatOnDate(value) {
   return time ? `On ${date}, ${time}` : `On ${date}`;
 }
 
-export function formatLeadDateTime(value) {
-  if (!value) return "";
-  const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return String(value);
-  const date = formatLeadDate(d);
-  const time = d.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-  const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
-  return hasTime ? `${date}, ${time}` : date;
-}
-
 export const FALLBACK_STATUS_COLOR = "#6B7280";
 
 export function statusColor(status) {
@@ -135,32 +121,28 @@ export function extraFieldIcon(label) {
   return "tag";
 }
 
-const SKIP_CUSTOM = new Set([
-  "first name",
-  "lastname",
-  "last name",
-  "firstname",
-  "name",
-  "phone",
-  "mobile",
-  "contact",
-  "channel partner",
-]);
-
-const SKIP_CUSTOM_RE =
-  /remarks?$|optional remark|comments?$|notes?$|meeting date time|visit date|summary of the conversation|summary of conversation|conversation summary|call summary/i;
+/** Only lead profile fields are shown. Remarks and status form fields stay hidden. */
+const EXTRA_FIELDS = [
+  ["Lead Priority", ["Lead Priority", "leadPriority"]],
+  ["Property Type", ["Property Type", "propertyType"]],
+  ["Configuration", ["Configuration", "configuration"]],
+  ["Funding Mode", ["Funding Mode", "fundingMode"]],
+  ["Gender", ["Gender", "gender"]],
+  ["Budget", ["Budget", "budget"]],
+  ["Email", ["Email", "email"]],
+  ["OTP Verified", ["OTP Verified", "otpVerified"]],
+  ["Booking Date", ["Booking Date", "bookingDate", "booking_date", "Closure Date"]],
+];
 
 export function leadExtraFields(lead) {
   const cd = lead?.customData;
   if (!cd || typeof cd !== "object") return [];
   const rows = [];
-  for (const [key, value] of Object.entries(cd)) {
-    const k = String(key).trim().toLowerCase();
-    if (SKIP_CUSTOM.has(k) || SKIP_CUSTOM_RE.test(k)) continue;
-    if (value == null || typeof value === "object") continue;
-    const text = String(value).trim();
-    if (!text) continue;
-    rows.push({ label: key, value: text });
+  for (const [label, keys] of EXTRA_FIELDS) {
+    const key = keys.find((k) => cd[k] != null && typeof cd[k] !== "object" && String(cd[k]).trim());
+    if (!key) continue;
+    const value = String(cd[key]).trim();
+    rows.push({ label, value: label === "Booking Date" ? formatLeadDate(value) || value : value });
   }
   return rows;
 }

@@ -17,13 +17,11 @@ const SCOPES = [
   { id: "project", label: "Projects", scope: "project" },
 ];
 
-const SECTIONS = [
-  { id: "live", label: "Active", filter: "live" },
-  { id: "expired", label: "Expired", filter: "expired" },
-];
+const SECTIONS = [{ id: "live", label: "Active", filter: "live" }];
 
 const STAFF_SECTIONS = [
   ...SECTIONS,
+  { id: "expired", label: "Expired", filter: "expired" },
   { id: "inactive", label: "Inactive", filter: "inactive" },
 ];
 
@@ -72,14 +70,14 @@ export default function OffersPage() {
   const sections = isStaff ? STAFF_SECTIONS : SECTIONS;
   const scopeMeta = SCOPES.find((t) => t.id === scopeTab) || SCOPES[0];
   const sectionMeta = sections.find((t) => t.id === statusTab) || SECTIONS[0];
-  const scope = scopeMeta.scope;
+  const scope = isStaff ? scopeMeta.scope : undefined;
   const filter = sectionMeta.filter;
   const hasAnyOffers =
     buckets.active +
-      buckets.expired +
+      (isStaff ? buckets.expired : 0) +
       (isStaff ? buckets.inactive || 0 : 0) >
     0;
-  const filteredEmpty = scopeTab !== "all" || statusTab !== "live";
+  const filteredEmpty = (isStaff && scopeTab !== "all") || statusTab !== "live";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,6 +93,10 @@ export default function OffersPage() {
       setLoading(false);
     }
   }, [scope, filter]);
+
+  useEffect(() => {
+    if (!isStaff && scopeTab !== "all") setScopeTab("all");
+  }, [isStaff, scopeTab]);
 
   useEffect(() => {
     load();
@@ -135,7 +137,7 @@ export default function OffersPage() {
         : "Create a global or project offer for channel partners.";
     }
     const scopeLabel =
-      scopeTab === "all" ? "" : `${scopeMeta.label.toLowerCase()} `;
+      !isStaff || scopeTab === "all" ? "" : `${scopeMeta.label.toLowerCase()} `;
     if (statusTab === "expired") return `No expired ${scopeLabel}offers.`;
     if (statusTab === "inactive")
       return "No paused offers. Inactive is hidden from partners.";
@@ -144,6 +146,7 @@ export default function OffersPage() {
     filteredEmpty,
     hasAnyOffers,
     isBroker,
+    isStaff,
     statusTab,
     scopeTab,
     scopeMeta.label,
@@ -156,7 +159,7 @@ export default function OffersPage() {
           <h1 className={styles.title}>Offers</h1>
           <p className={styles.sub}>
             {isBroker
-              ? "Active and expired schemes from Delta Yards."
+              ? "Live schemes and incentives from Delta Yards."
               : "Active is live for partners. Inactive is admin-only. Expired is past the end date."}
           </p>
         </div>
@@ -185,40 +188,42 @@ export default function OffersPage() {
           ))}
         </div>
 
-        <div className={styles.scopeWrap} ref={scopeRef}>
-          <button
-            type="button"
-            className={styles.scopeDrop}
-            aria-haspopup="listbox"
-            aria-expanded={scopeOpen}
-            onClick={() => setScopeOpen((v) => !v)}
-          >
-            {scopeMeta.label}
-            <ChevronDown size={14} />
-          </button>
-          {scopeOpen ? (
-            <ul className={styles.scopeMenu} role="listbox">
-              {SCOPES.map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={scopeTab === s.id}
-                    className={`${styles.scopeItem} ${
-                      scopeTab === s.id ? styles.scopeItemOn : ""
-                    }`}
-                    onClick={() => {
-                      setScopeTab(s.id);
-                      setScopeOpen(false);
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        {isStaff ? (
+          <div className={styles.scopeWrap} ref={scopeRef}>
+            <button
+              type="button"
+              className={styles.scopeDrop}
+              aria-haspopup="listbox"
+              aria-expanded={scopeOpen}
+              onClick={() => setScopeOpen((v) => !v)}
+            >
+              {scopeMeta.label}
+              <ChevronDown size={14} />
+            </button>
+            {scopeOpen ? (
+              <ul className={styles.scopeMenu} role="listbox">
+                {SCOPES.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={scopeTab === s.id}
+                      className={`${styles.scopeItem} ${
+                        scopeTab === s.id ? styles.scopeItemOn : ""
+                      }`}
+                      onClick={() => {
+                        setScopeTab(s.id);
+                        setScopeOpen(false);
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {error ? <p className={styles.error}>{error}</p> : null}

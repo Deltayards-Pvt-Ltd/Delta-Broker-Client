@@ -27,7 +27,6 @@ import {
   extraFieldIcon,
   FALLBACK_STATUS_COLOR,
   formatLeadDate,
-  formatLeadDateTime,
   formatOnDate,
   leadExtraFields,
   leadName,
@@ -98,29 +97,6 @@ function ActivityList({ items }) {
                 >
                   {item.name}
                 </span>
-              ) : null}
-              {item.nextDate ? (
-                <p className={styles.activityMeta}>
-                  Next date: {formatLeadDateTime(item.nextDate)}
-                </p>
-              ) : null}
-              {item.conversation ? (
-                <p className={styles.activityNote}>
-                  <span className={styles.activityNoteLabel}>Conversation summary</span>
-                  {item.conversation}
-                </p>
-              ) : null}
-              {item.remark ? (
-                <p className={styles.activityNote}>
-                  <span className={styles.activityNoteLabel}>Remark</span>
-                  {item.remark}
-                </p>
-              ) : null}
-              {item.optionalRemark ? (
-                <p className={styles.activityNote}>
-                  <span className={styles.activityNoteLabel}>Optional remark</span>
-                  {item.optionalRemark}
-                </p>
               ) : null}
             </div>
           </div>
