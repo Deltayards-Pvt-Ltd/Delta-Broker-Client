@@ -24,6 +24,7 @@ const emptyForm = {
   phone: "",
   panNumber: "",
   maharera: "",
+  dateOfBirth: "",
 };
 
 const OTP_MS = 2 * 60 * 1000;
@@ -309,6 +310,10 @@ export default function RegisterForm({
     emailVerified &&
     phoneVerified &&
     (!isCompany || form.firmName.trim()) &&
+    (isCompany ||
+      (form.dateOfBirth &&
+        form.dateOfBirth <=
+          `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`)) &&
     panOk &&
     panConsent;
 
@@ -319,12 +324,23 @@ export default function RegisterForm({
       setError(
         isCompany && !form.firmName.trim()
           ? "Enter firm name for company registration"
-          : !panOk
-            ? "Enter a valid PAN to continue"
-            : !panConsent
-              ? "Confirm the PAN disclosure to continue"
-              : "Complete details and verify email & mobile to continue"
+          : !isCompany && !form.dateOfBirth
+            ? "Date of birth is required"
+            : !isCompany &&
+                form.dateOfBirth >
+                  `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`
+              ? "Date of birth cannot be after today"
+              : !panOk
+              ? "Enter a valid PAN to continue"
+              : !panConsent
+                ? "Confirm the PAN disclosure to continue"
+                : "Complete details and verify email & mobile to continue"
       );
+      return;
+    }
+    const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+    if (!isCompany && form.dateOfBirth > today) {
+      setError("Date of birth cannot be after today");
       return;
     }
     onStepChange?.(2);
@@ -347,6 +363,11 @@ export default function RegisterForm({
       setError("PAN and disclosure consent are required");
       return;
     }
+    const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+    if (!isCompany && form.dateOfBirth > today) {
+      setError("Date of birth cannot be after today");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -358,6 +379,7 @@ export default function RegisterForm({
         maharera: form.maharera.trim() || undefined,
         partnerType: form.partnerType,
         firmName: isCompany ? form.firmName.trim() : undefined,
+        dateOfBirth: isCompany ? undefined : form.dateOfBirth,
         tcAccepted: true,
       });
       setPendingDone(true);
@@ -555,6 +577,29 @@ export default function RegisterForm({
               </div>
             )}
           </div>
+
+          {!isCompany ? (
+            <div className={styles.field}>
+              <label htmlFor="dateOfBirth">Date of birth</label>
+              <input
+                id="dateOfBirth"
+                type="date"
+                value={form.dateOfBirth}
+                max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+                  if (value && value > today) {
+                    setError("Date of birth cannot be after today");
+                    return;
+                  }
+                  setError("");
+                  setField("dateOfBirth", value);
+                }}
+                required
+              />
+            </div>
+          ) : null}
 
           {isCompany ? (
             <div className={styles.field}>

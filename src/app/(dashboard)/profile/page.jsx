@@ -151,6 +151,15 @@ export default function AccountPage() {
             />
           </div>
 
+          {String(user?.partnerType || "").toLowerCase() !== "company" ? (
+            <div className={styles.metaExtra}>
+              <MetaCell
+                label="Date of birth"
+                value={formatDate(user?.dateOfBirth)}
+              />
+            </div>
+          ) : null}
+
           {user?.panNumber ? (
             <div className={styles.metaExtra}>
               <MetaCell label="PAN" value={user.panNumber} />

@@ -15,6 +15,7 @@ const EMPTY = {
   panNumber: "",
   partnerType: "individual",
   firmName: "",
+  dateOfBirth: "",
   categoryIds: [],
   showVisits: true,
 };
@@ -30,6 +31,13 @@ function categoryIdsFromBroker(broker) {
 
 function compactDcpId(value) {
   return String(value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+}
+
+function toDateInput(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 10);
 }
 
 function isValidPan(raw, partnerType) {
@@ -64,6 +72,7 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
       panNumber: broker.panNumber || "",
       partnerType: broker.partnerType === "company" ? "company" : "individual",
       firmName: broker.firmName || "",
+      dateOfBirth: toDateInput(broker.dateOfBirth),
       categoryIds: categoryIdsFromBroker(broker),
       showVisits: broker.showVisits !== false,
     });
@@ -135,6 +144,11 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
       setError("Firm name is required for company partners.");
       return;
     }
+    const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+    if (!isCompany && form.dateOfBirth && form.dateOfBirth > today) {
+      setError("Date of birth cannot be after today.");
+      return;
+    }
 
     const panTrimmed = form.panNumber.replace(/\s+/g, "").toUpperCase();
     if (panTrimmed && !isValidPan(panTrimmed, form.partnerType)) {
@@ -158,6 +172,7 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
         categories: form.categoryIds,
         showVisits: form.showVisits,
       };
+      if (!isCompany && form.dateOfBirth) payload.dateOfBirth = form.dateOfBirth;
       if (panTrimmed) payload.panNumber = panTrimmed;
 
       const data = await updateBroker(broker._id, payload);
@@ -243,7 +258,27 @@ export default function BrokerEditModal({ broker, open, onClose, onSaved }) {
                 required
               />
             </label>
-          ) : null}
+          ) : (
+            <label className={styles.field}>
+              <span>Date of birth</span>
+              <input
+                type="date"
+                value={form.dateOfBirth}
+                max={`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+                  if (value && value > today) {
+                    setError("Date of birth cannot be after today.");
+                    return;
+                  }
+                  setError("");
+                  setField("dateOfBirth", value);
+                }}
+                disabled={saving}
+              />
+            </label>
+          )}
 
           <div className={styles.grid2}>
             <label className={styles.field}>

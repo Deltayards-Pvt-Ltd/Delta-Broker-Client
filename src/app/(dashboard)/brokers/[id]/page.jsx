@@ -389,6 +389,16 @@ export default function BrokerDetailsPage() {
                 <div className={styles.divider} />
               </>
             ) : null}
+            {!isCompany ? (
+              <>
+                <InfoRow
+                  icon={Calendar}
+                  label="Date of birth"
+                  value={formatDate(broker.dateOfBirth)}
+                />
+                <div className={styles.divider} />
+              </>
+            ) : null}
             <InfoRow icon={Award} label="MahaRERA" value={broker.maharera} />
             {cats.length ? (
               <>
